@@ -77,3 +77,20 @@ npm run dev
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
 
+## 用药提醒批量暂停
+
+用药提醒工作台的「批量暂停」入口对应 `backend/app/services/medicine_pause.py`
+（接口前缀 `/api/medicine-pause`），规则要点：
+
+- 只暂停本批**明确选中**的提醒；按药品名称勾选时只在该老人自己的提醒里匹配，
+  其他老人的同名提醒进入 `excluded`，不会被自动加入。
+- 每条结果分三种口径：`已核实`、`暂停成功`、`待确认`。已核实优先级最高，
+  重复处理待确认行不会抹掉已核实结果。
+- 暂停后生成两张回执（原巡访 / 次日新探访）和一张巡访凭据；凭据只能核销一次，
+  同一条提醒的核销权先申领者持有，两个班次不会同时拿到。
+- 家属更正单先交给健康管理师，只撤销指定条目；包含范围外条目的更正单整张无效。
+- 上门探访可用 `GET /api/medicine-pause/visits/{visit_id}/scope` 核对未确认提醒和
+  范围外仍可办理的提醒，用 `POST /api/medicine-pause/visits/{visit_id}/verify` 交回核实。
+- 提醒没有暂停历史时，`GET /api/medicine-pause/reminders/{id}/history`
+  （或 `by-entry/{登记编号}/history`）仍按原编号返回原已确认状态和原核实结果。
+

@@ -11,9 +11,21 @@ from app.seed import SEED_ROWS
 
 class Store:
     def __init__(self) -> None:
+        # generation 用于让挂在 store 之外的领域状态（例如用药暂停批次）
+        # 在测试重置 _tables 时同步失效，避免上一个用例的数据串到下一个用例。
+        self.generation = 0
         self._tables: dict[str, list[dict[str, Any]]] = {
             name: [dict(row) for row in rows] for name, rows in SEED_ROWS.items()
         }
+
+    @property
+    def _tables(self) -> dict[str, list[dict[str, Any]]]:
+        return self.__tables
+
+    @_tables.setter
+    def _tables(self, value: dict[str, list[dict[str, Any]]]) -> None:
+        self.__tables = value
+        self.generation = getattr(self, "generation", 0) + 1
 
     def module_names(self) -> list[str]:
         return sorted(self._tables)

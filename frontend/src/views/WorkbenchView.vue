@@ -12,8 +12,24 @@
         <button class="btn" data-testid="export" type="button" @click="exportRows">
           导出{{ meta.name }}清单
         </button>
+        <button
+          v-if="meta.key === 'medicine_rem'"
+          class="btn"
+          data-testid="open-batch-pause"
+          type="button"
+          @click="openBatchPause"
+        >
+          批量暂停
+        </button>
       </div>
     </header>
+
+    <MedicinePausePanel
+      v-if="meta.key === 'medicine_rem'"
+      ref="pausePanel"
+      @close="closeBatchPause"
+      @changed="reload"
+    />
 
     <div class="stat-row">
       <article v-for="item in stats" :key="item.label" class="stat-card">
@@ -103,6 +119,7 @@ import {
   moduleMeta,
   runAction as applyAction,
 } from '@/api/backend-service'
+import MedicinePausePanel from '@/components/MedicinePausePanel.vue'
 import type { EntryRow } from '@/data/types'
 
 const props = defineProps<{ moduleKey: string }>()
@@ -115,6 +132,15 @@ const filterFields = meta.fields.slice(0, 3)
 const showCreate = ref(false)
 const creating = ref(false)
 const createValues = ref<Record<string, string>>({})
+const pausePanel = ref<{ open: (rowIds?: number[]) => void } | null>(null)
+
+function openBatchPause() {
+  pausePanel.value?.open()
+}
+
+function closeBatchPause() {
+  void reload()
+}
 const stats = computed(() => [
   { label: meta.metrics[0], value: total.value },
   { label: meta.metrics[1], value: rows.value.filter((row) => row.status === meta.statuses[1]).length },

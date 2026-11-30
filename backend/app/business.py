@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.store import store
+from app.services import medicine_pause as pause_service
 
 # ============================================================================
 # 工具函数
@@ -320,6 +321,12 @@ def verify_medication_adherence(visit_id: int, medicine_rem_ids: list[int],
             rem["核实探访ID"] = visit_id
 
     visit["用药核实"] = f"核实{len(reminders)}条用药提醒，结果：{result}"
+
+    # 如果这些提醒属于某个批量暂停批次，把核实结果同步回暂停台账：
+    # 已核实结果优先，后续重复的暂停处理不会把它抹掉。
+    pause_service.sync_medication_verification(
+        [int(rem["id"]) for rem in reminders], visit_id, result)
+
     return {
         "ok": True,
         "message": f"已核实 {len(reminders)} 条用药提醒",
